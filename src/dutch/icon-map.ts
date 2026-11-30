@@ -64,4 +64,5 @@ export const UNIT_ICON: Record<string, string> = {
   opgavetaal: "doc",
   "zin-opgave": "lines",
   "code-opgave": "check",
+  "code-examen": "idea",
 };

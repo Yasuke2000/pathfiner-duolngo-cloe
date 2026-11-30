@@ -18,8 +18,10 @@ import {
   IconShuffle,
   IconSpeaker,
   IconSun,
+  IconTarget,
 } from "./icons";
 import { ASSIGNMENTS, type Assignment } from "@/dutch/assignments";
+import { EXAM_QUESTIONS } from "@/dutch/exam";
 import { ALL_CODE_QUESTIONS, CODE_UNITS, type CodeQuestion, type CodeUnit } from "@/dutch/code";
 import { GRAMMAR } from "@/dutch/grammar";
 import { buildCodeLesson, buildLesson, codeId, type PoolItem } from "@/dutch/lesson";
@@ -73,13 +75,13 @@ function App() {
       build: (p, a) => buildLesson(pool, { size: 12, seed: seed(), progress: p, audio: a }),
     });
 
-  const startCode = (title: string, questions: CodeQuestion[], from?: Assignment) =>
+  const startCode = (title: string, questions: CodeQuestion[], from?: Assignment, size = 8) =>
     setView({
       kind: "lesson",
       title,
       run: 0,
       from,
-      build: (p) => buildCodeLesson(questions, { size: 8, seed: seed(), progress: p }),
+      build: (p) => buildCodeLesson(questions, { size, seed: seed(), progress: p }),
     });
 
   if (view.kind === "lesson") {
@@ -308,7 +310,7 @@ function LearnTab({
   dueTotal: number;
   onReview: () => void;
   onWords: (title: string, pool: PoolItem[]) => void;
-  onCode: (title: string, questions: CodeQuestion[]) => void;
+  onCode: (title: string, questions: CodeQuestion[], from?: Assignment, size?: number) => void;
   onAssignment: (assignment: Assignment) => void;
 }) {
   const { t, pick, track, setTrack } = useUi();
@@ -438,6 +440,15 @@ function LearnTab({
           <span>
             <b>{t("quick.code")}</b>
             <small>{t("quick.code.sub", { n: ALL_CODE_QUESTIONS.length })}</small>
+          </span>
+        </button>
+        <button className="dk-quick-btn dk-quick-exam" onClick={() => onCode(t("quick.exam"), EXAM_QUESTIONS, undefined, 15)}>
+          <span className="dk-quick-ico">
+            <IconTarget />
+          </span>
+          <span>
+            <b>{t("quick.exam")}</b>
+            <small>{t("quick.exam.sub")}</small>
           </span>
         </button>
       </div>

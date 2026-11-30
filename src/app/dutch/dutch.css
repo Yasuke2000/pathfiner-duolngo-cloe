@@ -2422,3 +2422,12 @@
     font-size: 12px;
   }
 }
+
+/* The practice-exam shortcut gets a subtle accent so it is easy to find. */
+.dk-quick-btn.dk-quick-exam {
+  border-color: hsl(255 70% 66% / 0.5);
+}
+.dk-quick-btn.dk-quick-exam .dk-quick-ico {
+  background: hsl(255 70% 66% / 0.16);
+  color: hsl(255 70% 76%);
+}

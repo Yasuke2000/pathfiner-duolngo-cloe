@@ -24,7 +24,8 @@ export type CodeLang =
   | "yaml"
   | "log"
   | "prompt"
-  | "opgave";
+  | "opgave"
+  | "theorie";
 
 export interface CodeQuestion {
   id: string;
@@ -3096,6 +3097,11 @@ We schrijven één enkele methode, namelijk main.`,
     ],
   },
 ];
+
+import { EXAM_UNIT } from "./exam";
+
+// The theory-exam unit lives in its own file; add it to the list here.
+CODE_UNITS.push(EXAM_UNIT);
 
 export const ALL_CODE_QUESTIONS = CODE_UNITS.flatMap((u) => u.questions);
 

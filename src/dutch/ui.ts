@@ -48,6 +48,8 @@ const en = {
   "quick.review.none": "Nothing to review",
   "quick.mix": "Computer science mix",
   "quick.mix.sub": "A mix from every computer-science unit",
+  "quick.exam": "Practice exam",
+  "quick.exam.sub": "A mock theory exam in Dutch, like the real one",
   "quick.code": "Read code",
   "quick.code.sub": "{n} questions about real code",
 
@@ -100,6 +102,7 @@ const en = {
   "kind.build": "Build the sentence",
   "kind.code": "Read the code",
   "kind.task": "Read the task",
+  "kind.theory": "Theory question",
   "prompt.meaning": "What does this mean?",
   "prompt.toDutch": "How do you say this in Dutch?",
   "prompt.build": "Say this in Dutch:",
@@ -302,6 +305,8 @@ const nl: Record<Key, string> = {
   "quick.review.none": "Niets te herhalen",
   "quick.mix": "Informatica door elkaar",
   "quick.mix.sub": "Een mix uit alle informatica-lessen",
+  "quick.exam": "Oefenexamen",
+  "quick.exam.sub": "Een oefentheorie-examen in het Nederlands, zoals het echte",
   "quick.code": "Code lezen",
   "quick.code.sub": "{n} vragen over echte code",
 
@@ -354,6 +359,7 @@ const nl: Record<Key, string> = {
   "kind.build": "Bouw de zin",
   "kind.code": "Lees de code",
   "kind.task": "Lees de opgave",
+  "kind.theory": "Theorievraag",
   "prompt.meaning": "Wat betekent dit?",
   "prompt.toDutch": "Hoe zeg je dit in het Nederlands?",
   "prompt.build": "Zeg dit in het Nederlands:",

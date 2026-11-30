@@ -30,7 +30,9 @@ describe("the code questions themselves", () => {
 
   it("asks and explains in Dutch, with an English gloss as a safety net", () => {
     for (const q of ALL_CODE_QUESTIONS) {
-      expect(q.code.trim().length).toBeGreaterThan(0);
+      // Pure-theory questions (the exam set) carry no code block; everything
+      // with a code language must have a snippet.
+      if (q.lang !== "theorie") expect(q.code.trim().length).toBeGreaterThan(0);
       expect(q.question.trim().length).toBeGreaterThan(0);
       expect(q.questionEn.trim().length).toBeGreaterThan(0);
       // The explanation is the teaching moment, so it must be substantial.

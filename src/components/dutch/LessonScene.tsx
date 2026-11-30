@@ -315,7 +315,14 @@ export function LessonScene({
       </div>
 
       <p className="dk-eyebrow">
-        {title} · {t(ex.kind === "code" && ex.q.lang === "opgave" ? "kind.task" : (`kind.${ex.kind}` as UiKey))}
+        {title} ·{" "}
+        {t(
+          ex.kind === "code" && ex.q.lang === "opgave"
+            ? "kind.task"
+            : ex.kind === "code" && ex.q.lang === "theorie"
+              ? "kind.theory"
+              : (`kind.${ex.kind}` as UiKey),
+        )}
       </p>
       <Prompt ex={ex} audio={audio} t={t} />
 
@@ -474,12 +481,14 @@ function Prompt({ ex, audio, t }: { ex: Exercise; audio: boolean; t: T }) {
   if (ex.kind === "code") {
     return (
       <div className="d-prompt">
-        <div className="d-codewrap">
-          <span className="d-lang">{ex.q.lang}</span>
-          <pre className={`d-code ${wrapsOnPhone(ex.q.lang) ? "wrap" : ""} ${ex.q.lang === "opgave" ? "prose" : ""}`}>
-            <code>{ex.q.code}</code>
-          </pre>
-        </div>
+        {ex.q.code.trim() && (
+          <div className="d-codewrap">
+            <span className="d-lang">{ex.q.lang}</span>
+            <pre className={`d-code ${wrapsOnPhone(ex.q.lang) ? "wrap" : ""} ${ex.q.lang === "opgave" ? "prose" : ""}`}>
+              <code>{ex.q.code}</code>
+            </pre>
+          </div>
+        )}
         <h2 className="d-word d-q" lang="nl">
           {ex.q.question}
         </h2>
