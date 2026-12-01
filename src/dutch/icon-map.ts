@@ -65,4 +65,5 @@ export const UNIT_ICON: Record<string, string> = {
   "zin-opgave": "lines",
   "code-opgave": "check",
   "code-examen": "idea",
+  "code-pseudo": "steps",
 };

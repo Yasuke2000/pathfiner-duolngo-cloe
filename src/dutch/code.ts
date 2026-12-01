@@ -25,7 +25,8 @@ export type CodeLang =
   | "log"
   | "prompt"
   | "opgave"
-  | "theorie";
+  | "theorie"
+  | "pseudo";
 
 export interface CodeQuestion {
   id: string;
@@ -3099,9 +3100,10 @@ We schrijven één enkele methode, namelijk main.`,
 ];
 
 import { EXAM_UNIT } from "./exam";
+import { PSEUDO_UNIT } from "./pseudo";
 
-// The theory-exam unit lives in its own file; add it to the list here.
-CODE_UNITS.push(EXAM_UNIT);
+// These units live in their own files; add them to the list here.
+CODE_UNITS.push(EXAM_UNIT, PSEUDO_UNIT);
 
 export const ALL_CODE_QUESTIONS = CODE_UNITS.flatMap((u) => u.questions);
 

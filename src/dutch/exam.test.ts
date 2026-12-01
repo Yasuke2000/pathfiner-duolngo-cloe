@@ -39,6 +39,12 @@ describe("the theory exam", () => {
     expect(EXAM_QUESTIONS.some((q) => q.code.trim() === "")).toBe(true);
   });
 
+  it("includes the general-knowledge questions she struggles with", () => {
+    const concepts = new Set(EXAM_QUESTIONS.map((q) => conceptOf(q)));
+    expect(concepts.has("genkennis")).toBe(true);
+    expect(EXAM_QUESTIONS.length).toBeGreaterThanOrEqual(45);
+  });
+
   it("builds a mock exam of the requested length", () => {
     const lesson = buildCodeLesson(EXAM_QUESTIONS, { size: 15, seed: 3 });
     expect(lesson).toHaveLength(15);

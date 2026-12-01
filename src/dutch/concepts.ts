@@ -78,6 +78,9 @@ export const CONCEPTS: Concept[] = [
   { id: "specread", nl: "Een opgave begrijpen", en: "Understanding a task", level: "opgave" },
   { id: "speccode", nl: "Van opgave naar code", en: "From task to code", level: "opgave" },
 
+  { id: "genkennis", nl: "Algemene kennis", en: "General knowledge", level: "basis" },
+  { id: "pseudo", nl: "Pseudocode lezen", en: "Reading pseudocode", level: "basis" },
+
   { id: "aloud", nl: "Code voorlezen", en: "Reading code aloud", level: "taal" },
 ];
 

@@ -321,7 +321,9 @@ export function LessonScene({
             ? "kind.task"
             : ex.kind === "code" && ex.q.lang === "theorie"
               ? "kind.theory"
-              : (`kind.${ex.kind}` as UiKey),
+              : ex.kind === "code" && ex.q.lang === "pseudo"
+                ? "kind.pseudo"
+                : (`kind.${ex.kind}` as UiKey),
         )}
       </p>
       <Prompt ex={ex} audio={audio} t={t} />
