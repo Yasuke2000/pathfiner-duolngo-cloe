@@ -100,6 +100,7 @@ test("a backup file restores progress after everything was erased", async ({ pag
   await page.getByRole("tab", { name: "Progress" }).click();
   await expect(page.locator(".dk-kpi").first()).toContainText("12");
 
+  await page.getByText("More: backup & other devices").click();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("button", { name: "Download backup" }).click(),
@@ -121,7 +122,7 @@ test("a transfer code moves progress to a clean browser", async ({ browser }) =>
   await laptop.goto("/dutch");
   await failOneLesson(laptop);
   await laptop.getByRole("tab", { name: "Progress" }).click();
-  await laptop.getByRole("button", { name: "Copy transfer code" }).click();
+  await laptop.getByRole("button", { name: "Copy my progress" }).click();
   const code = await laptop.locator("textarea[readonly]").inputValue();
   expect(code).toMatch(/^CK1\.[A-Za-z0-9_-]+$/);
   await a.close();
@@ -132,6 +133,7 @@ test("a transfer code moves progress to a clean browser", async ({ browser }) =>
   await phone.goto("/dutch");
   await phone.getByRole("tab", { name: "Progress" }).click();
   await expect(phone.locator(".dk-kpi").first()).toContainText("0");
+  await phone.getByText("More: backup & other devices").click();
   await phone.getByLabel("Transfer code from another device").fill(code);
   await phone.getByRole("button", { name: "Import code" }).click();
   await expect(phone.getByText(/Imported\. 12 words/)).toBeVisible();
@@ -152,7 +154,7 @@ test("the coach view shows what she got wrong, from a report she sent", async ({
   await failOneLesson(her);
   await failLowLevelCode(her);
   await her.getByRole("tab", { name: "Progress" }).click();
-  await her.getByRole("button", { name: "Copy transfer code" }).click();
+  await her.getByRole("button", { name: "Copy my progress" }).click();
   const code = await her.locator("textarea[readonly]").inputValue();
   await hers.close();
 
@@ -187,7 +189,7 @@ test("the coach view shows what she got wrong, from a report she sent", async ({
   await expect(missed.first().locator("dd.good")).toBeVisible();
 
   // The full concept table, per-type accuracy and the mistake log are there.
-  await expect(coach.locator(".dk-table.concept tbody tr")).toHaveCount(44);
+  await expect(coach.locator(".dk-table.concept tbody tr")).toHaveCount(46);
   await expect(coach.locator(".dk-panel", { hasText: "By exercise type" })).toContainText("Read the code");
   await expect(coach.locator(".dk-table.mistakes tbody tr").first()).toBeVisible();
   await expect(coach.locator(".dk-chart")).toBeVisible();
@@ -202,6 +204,7 @@ test("the coach view can also read the progress of this browser", async ({ page 
   await page.goto("/dutch");
   await failOneLesson(page);
   await page.getByRole("tab", { name: "Progress" }).click();
+  await page.getByText("More: backup & other devices").click();
   await page.getByRole("link", { name: "Open the coach view" }).click();
   await page.getByRole("button", { name: "Use this browser's own progress" }).click();
   await expect(page.locator(".dk-table.mistakes tbody tr")).toHaveCount(24);
@@ -291,3 +294,26 @@ test("the assignment leads to questions, and back again", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Read the assignment" })).toBeVisible();
 });
 
+
+test("the send-to-coach button copies a progress code to share", async ({ browser }) => {
+  const ctx = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"] });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => {
+    try { localStorage.setItem("dutch-consent-v1", JSON.stringify({ version: 1, at: "2026-01-01" })); } catch {}
+  });
+  await page.goto("/dutch");
+  await failOneLesson(page);
+  await page.getByRole("tab", { name: "Progress" }).click();
+
+  // The send action is prominent, before any "more" fold.
+  await expect(page.getByRole("heading", { name: "Send your progress to your coach" })).toBeVisible();
+  await page.getByRole("button", { name: "Copy my progress" }).click();
+
+  // The code appears with an instruction to paste it to the coach, and is on the clipboard.
+  const code = await page.locator("textarea[readonly]").inputValue();
+  expect(code).toMatch(/^CK1\.[A-Za-z0-9_-]+$/);
+  await expect(page.getByText(/paste this code in your message to your coach/i)).toBeVisible();
+  const clip = await page.evaluate(() => navigator.clipboard.readText());
+  expect(clip).toBe(code);
+  await ctx.close();
+});

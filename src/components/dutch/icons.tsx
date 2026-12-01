@@ -144,3 +144,12 @@ export function IconTarget({ size = 18 }: IconProps) {
     </svg>
   );
 }
+
+export function IconSend({ size = 18 }: IconProps) {
+  return (
+    <svg {...base(size)}>
+      <path d="M22 2 11 13" />
+      <path d="M22 2 15 22l-4-9-9-4z" />
+    </svg>
+  );
+}

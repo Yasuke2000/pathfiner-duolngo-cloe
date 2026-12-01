@@ -208,6 +208,11 @@ const en = {
   "work.words": "Words and sentences",
   "work.score": "{ok} of {n} correct",
 
+  "send.title": "Send your progress to your coach",
+  "send.body": "Your coach can see where you get stuck and improve the exercises for you. Copy your progress and send the code to them — it carries your answers and mistakes, no name.",
+  "send.btn": "Copy my progress",
+  "send.after": "Copied. Now paste this code in your message to your coach (for example in WhatsApp or Discord). You can send a fresh one whenever you like.",
+  "send.more": "More: backup & other devices",
   "share.title": "Report, backup & other devices",
   "share.body":
     "Your progress is stored in this browser only: no account, nothing sent anywhere. One file (or code) does three jobs — send it to your coach so they can see in detail what goes wrong, keep it as a backup, or use it to continue on another device. It contains your answers and mistakes with dates, and no name.",
@@ -466,6 +471,11 @@ const nl: Record<Key, string> = {
   "work.words": "Woorden en zinnen",
   "work.score": "{ok} van {n} juist",
 
+  "send.title": "Stuur je voortgang naar je coach",
+  "send.body": "Je coach kan zien waar je vastloopt en de oefeningen voor je verbeteren. Kopieer je voortgang en stuur de code door — ze bevat je antwoorden en fouten, geen naam.",
+  "send.btn": "Kopieer mijn voortgang",
+  "send.after": "Gekopieerd. Plak deze code nu in je bericht aan je coach (bijvoorbeeld in WhatsApp of Discord). Je kan altijd een nieuwe sturen.",
+  "send.more": "Meer: back-up & andere toestellen",
   "share.title": "Rapport, back-up & andere toestellen",
   "share.body":
     "Je voortgang wordt alleen in deze browser bewaard: geen account, er wordt niets verstuurd. Eén bestand (of code) doet drie dingen — stuur het naar je coach zodat die in detail ziet wat fout gaat, bewaar het als back-up, of gebruik het om verder te gaan op een ander toestel. Het bevat je antwoorden en fouten met datum, en geen naam.",

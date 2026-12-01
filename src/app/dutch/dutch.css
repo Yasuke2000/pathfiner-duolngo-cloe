@@ -2431,3 +2431,38 @@
   background: hsl(255 70% 66% / 0.16);
   color: hsl(255 70% 76%);
 }
+
+/* ---------- send-to-coach ---------- */
+.dk-send-btn {
+  margin: 4px 0 2px;
+}
+.dk-send-code {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+}
+.dk-send-after {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.dk-send-more {
+  margin-top: 18px;
+  border-top: 1px solid var(--line-soft);
+  padding-top: 12px;
+}
+.dk-send-more > summary {
+  cursor: pointer;
+  font-size: 13.5px;
+  color: var(--muted);
+  list-style-position: inside;
+}
+.dk-send-more > summary:hover {
+  color: var(--text);
+}
+.dk-send-more-body {
+  margin-top: 14px;
+}

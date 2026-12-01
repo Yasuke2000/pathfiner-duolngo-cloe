@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { Kpi } from "./charts";
 import { useUi } from "./settings";
-import { IconArrow, IconCopy, IconDownload, IconTarget, IconUpload } from "./icons";
+import { IconArrow, IconCopy, IconDownload, IconTarget, IconUpload, IconSend } from "./icons";
 import { decodeTransfer, encodeTransfer, exportSave, importSave, mergeSaves } from "@/dutch/backup";
 import type { CodeQuestion } from "@/dutch/code";
 import { questionsFor, weakConcepts } from "@/dutch/insights";
@@ -194,53 +194,22 @@ function SharePanel({ onChanged }: { onChanged: () => void }) {
 
   return (
     <>
-      <div className="dk-panel-head">
-        <h2>{t("share.title")}</h2>
-        <Link className="dk-btn ghost sm" href="/dutch/coach">
-          {t("share.coach")} <IconArrow size={15} />
-        </Link>
-      </div>
-      <p className="dk-panel-sub wide">{t("share.body")}</p>
+      <h2>{t("send.title")}</h2>
+      <p className="dk-panel-sub wide">{t("send.body")}</p>
 
-      <div className="dk-backup-actions">
-        <button className="dk-btn" onClick={download}>
-          <IconDownload size={16} /> {t("backup.download")}
-        </button>
-        <button className="dk-btn" onClick={copyCode}>
-          <IconCopy size={16} /> {t("backup.copy")}
-        </button>
-        <button className="dk-btn" onClick={() => fileRef.current?.click()}>
-          <IconUpload size={16} /> {t("backup.restore")}
-        </button>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="application/json,.json"
-          hidden
-          onChange={(e) => restore(e.target.files?.[0])}
-          data-testid="backup-file"
-        />
-      </div>
+      <button className="dk-btn primary lg dk-send-btn" onClick={copyCode}>
+        <IconSend size={17} /> {t("send.btn")}
+      </button>
 
       {shown && (
-        <textarea className="dk-code-box" readOnly value={shown} rows={3} onFocus={(e) => e.currentTarget.select()} />
+        <div className="dk-send-code">
+          <p className="dk-send-after">{t("send.after")}</p>
+          <textarea className="dk-code-box" readOnly value={shown} rows={3} onFocus={(e) => e.currentTarget.select()} />
+          <button className="dk-btn sm" onClick={copyCode}>
+            <IconCopy size={15} /> {t("backup.copy")}
+          </button>
+        </div>
       )}
-
-      <p className="dk-panel-sub wide">{t("backup.transfer.help")}</p>
-      <div className="dk-backup-paste">
-        <textarea
-          className="dk-code-box"
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          placeholder={t("backup.paste.placeholder")}
-          aria-label={t("backup.paste.label")}
-          rows={2}
-          spellCheck={false}
-        />
-        <button className="dk-btn" onClick={importCode} disabled={code.trim().length === 0}>
-          {t("backup.paste.go")}
-        </button>
-      </div>
 
       {message && (
         <p className={`dk-msg ${message.kind}`} role="status">
@@ -248,12 +217,53 @@ function SharePanel({ onChanged }: { onChanged: () => void }) {
         </p>
       )}
 
-      <div className="dk-backup-foot">
-        <span>{t("backup.privacy")}</span>
-        <button className="dk-link danger" onClick={reset}>
-          {t("backup.reset")}
-        </button>
-      </div>
+      <details className="dk-send-more">
+        <summary>{t("send.more")}</summary>
+        <div className="dk-send-more-body">
+          <div className="dk-backup-actions">
+            <button className="dk-btn" onClick={download}>
+              <IconDownload size={16} /> {t("backup.download")}
+            </button>
+            <button className="dk-btn" onClick={() => fileRef.current?.click()}>
+              <IconUpload size={16} /> {t("backup.restore")}
+            </button>
+            <Link className="dk-btn" href="/dutch/coach">
+              {t("share.coach")} <IconArrow size={15} />
+            </Link>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="application/json,.json"
+              hidden
+              onChange={(e) => restore(e.target.files?.[0])}
+              data-testid="backup-file"
+            />
+          </div>
+
+          <p className="dk-panel-sub wide">{t("backup.transfer.help")}</p>
+          <div className="dk-backup-paste">
+            <textarea
+              className="dk-code-box"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder={t("backup.paste.placeholder")}
+              aria-label={t("backup.paste.label")}
+              rows={2}
+              spellCheck={false}
+            />
+            <button className="dk-btn" onClick={importCode} disabled={code.trim().length === 0}>
+              {t("backup.paste.go")}
+            </button>
+          </div>
+
+          <div className="dk-backup-foot">
+            <span>{t("backup.privacy")}</span>
+            <button className="dk-link danger" onClick={reset}>
+              {t("backup.reset")}
+            </button>
+          </div>
+        </div>
+      </details>
     </>
   );
 }
