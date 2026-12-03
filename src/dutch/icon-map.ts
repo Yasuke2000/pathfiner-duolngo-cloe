@@ -66,4 +66,8 @@ export const UNIT_ICON: Record<string, string> = {
   "code-opgave": "check",
   "code-examen": "idea",
   "code-pseudo": "steps",
+  "vives-oop": "cube",
+  "vives-klasse": "braces",
+  "vives-types": "hash",
+  "code-vives": "cap",
 };

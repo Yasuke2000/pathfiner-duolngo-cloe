@@ -37,7 +37,7 @@ export const GROUPS: Group[] = [
     title: "Informatica: de basis",
     titleEn: "Computer science: the basics",
     subtitle: "The computer, first-year programming, reading names and symbols, debugging.",
-    unitIds: ["computer", "prog1", "namen", "symbolen", "debug", "oop", "concepten", "data", "git"],
+    unitIds: ["computer", "prog1", "vives-oop", "vives-klasse", "vives-types", "namen", "symbolen", "debug", "oop", "concepten", "data", "git"],
   },
   {
     id: "cs-diep",

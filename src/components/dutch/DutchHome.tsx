@@ -23,6 +23,7 @@ import {
 import { ASSIGNMENTS, type Assignment } from "@/dutch/assignments";
 import { EXAM_QUESTIONS } from "@/dutch/exam";
 import { PSEUDO_QUESTIONS } from "@/dutch/pseudo";
+import { VIVES_QUESTIONS } from "@/dutch/vives";
 import { ALL_CODE_QUESTIONS, CODE_UNITS, type CodeQuestion, type CodeUnit } from "@/dutch/code";
 import { GRAMMAR } from "@/dutch/grammar";
 import { buildCodeLesson, buildLesson, codeId, type PoolItem } from "@/dutch/lesson";
@@ -443,7 +444,7 @@ function LearnTab({
             <small>{t("quick.code.sub", { n: ALL_CODE_QUESTIONS.length })}</small>
           </span>
         </button>
-        <button className="dk-quick-btn dk-quick-exam" onClick={() => onCode(t("quick.exam"), [...EXAM_QUESTIONS, ...PSEUDO_QUESTIONS], undefined, 15)}>
+        <button className="dk-quick-btn dk-quick-exam" onClick={() => onCode(t("quick.exam"), [...VIVES_QUESTIONS, ...EXAM_QUESTIONS, ...PSEUDO_QUESTIONS], undefined, 15)}>
           <span className="dk-quick-ico">
             <IconTarget />
           </span>

@@ -2459,6 +2459,9 @@
   font-size: 13.5px;
   color: var(--muted);
   list-style-position: inside;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
 }
 .dk-send-more > summary:hover {
   color: var(--text);

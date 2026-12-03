@@ -3101,9 +3101,10 @@ We schrijven één enkele methode, namelijk main.`,
 
 import { EXAM_UNIT } from "./exam";
 import { PSEUDO_UNIT } from "./pseudo";
+import { VIVES_UNIT } from "./vives";
 
 // These units live in their own files; add them to the list here.
-CODE_UNITS.push(EXAM_UNIT, PSEUDO_UNIT);
+CODE_UNITS.push(VIVES_UNIT, EXAM_UNIT, PSEUDO_UNIT);
 
 export const ALL_CODE_QUESTIONS = CODE_UNITS.flatMap((u) => u.questions);
 
