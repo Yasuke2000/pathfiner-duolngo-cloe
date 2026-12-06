@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Kpi } from "./charts";
 import { useUi } from "./settings";
 import { IconArrow, IconCopy, IconDownload, IconTarget, IconUpload, IconSend } from "./icons";
-import { LearnerLivePanel } from "./LiveSync";
+import { ImproveToggle, LearnerLivePanel } from "./LiveSync";
 import { loadLink } from "@/dutch/coach-sync";
 import { decodeTransfer, encodeTransfer, exportSave, importSave, mergeSaves } from "@/dutch/backup";
 import type { CodeQuestion } from "@/dutch/code";
@@ -279,6 +279,7 @@ function SharePanel({ onChanged }: { onChanged: () => void }) {
             {backupTools}
           </div>
         </details>
+        <ImproveToggle />
       </>
     );
   }
@@ -293,6 +294,7 @@ function SharePanel({ onChanged }: { onChanged: () => void }) {
         <summary>{t("send.more")}</summary>
         <div className="dk-send-more-body">{backupTools}</div>
       </details>
+      <ImproveToggle />
     </>
   );
 }

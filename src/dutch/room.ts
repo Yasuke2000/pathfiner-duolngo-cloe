@@ -26,7 +26,8 @@ export const ROOM_LIMITS = {
 
 export const ROOM_ID = /^[a-z0-9]{10,24}$/;
 const LEARNER_ID = /^[a-z0-9]{8,32}$/;
-const SECRET = /^[a-z0-9]{16,64}$/;
+/** Keys and tokens. Generated ones are lowercase; a hand-made owner key may use more. */
+export const SECRET = /^[A-Za-z0-9_-]{16,128}$/;
 
 /** The subset of Durable Object storage the room needs. */
 export interface RoomStore {
@@ -66,7 +67,9 @@ export type RoomOp =
   | { op: "init"; keyHash: string; label: string }
   | { op: "info" }
   | { op: "report"; learner: string; token: string; name: string; code: string }
-  | { op: "list"; key: string }
+  | { op: "list"; key: string; codes?: boolean }
+  | { op: "get"; key: string; learner: string }
+  | { op: "ensure"; keyHash: string }
   | { op: "forget"; learner: string; token?: string; key?: string }
   | { op: "close"; key: string };
 
@@ -98,8 +101,30 @@ const cleanText = (v: unknown, max: number) =>
 
 const fail = (status: number, error: string): RoomResult => ({ status, body: { error } });
 
-export async function handleRoom(op: RoomOp, store: RoomStore, now: number, canonical: Canonicalise): Promise<RoomResult> {
+export interface RoomOptions {
+  /** The app-wide opt-in room holds many more learners than a coach's room. */
+  maxLearners?: number;
+}
+
+export async function handleRoom(
+  op: RoomOp,
+  store: RoomStore,
+  now: number,
+  canonical: Canonicalise,
+  options: RoomOptions = {},
+): Promise<RoomResult> {
   const meta = await store.get<Meta>("meta");
+  const maxLearners = options.maxLearners ?? ROOM_LIMITS.learners;
+
+  // The opt-in room has no creator: its key comes from the server's settings.
+  // `ensure` creates it, or follows the owner when the key is changed.
+  if (op.op === "ensure") {
+    if (!/^[0-9a-f]{64}$/.test(op.keyHash)) return fail(400, "bad-key");
+    if (meta?.keyHash !== op.keyHash) {
+      await store.put("meta", { keyHash: op.keyHash, label: meta?.label ?? "", created: meta?.created ?? now } satisfies Meta);
+    }
+    return { status: 200, body: { ok: true } };
+  }
 
   if (op.op === "init") {
     if (meta) return fail(409, "exists");
@@ -129,7 +154,7 @@ export async function handleRoom(op: RoomOp, store: RoomStore, now: number, cano
       }
       if (!existing) {
         const all = await store.list<LearnerRecord>({ prefix: "l:" });
-        if (all.size >= ROOM_LIMITS.learners) return fail(403, "room-full");
+        if (all.size >= maxLearners) return fail(403, "room-full");
       }
 
       let code: string;
@@ -156,9 +181,17 @@ export async function handleRoom(op: RoomOp, store: RoomStore, now: number, cano
       if (!(await isCoach(op.key))) return fail(403, "wrong-key");
       const all = await store.list<LearnerRecord>({ prefix: "l:" });
       const learners: LearnerReport[] = [...all.entries()]
-        .map(([k, r]) => ({ learner: k.slice(2), name: r.name, firstSent: r.firstSent, sentAt: r.sentAt, sends: r.sends, code: r.code }))
+        .map(([k, r]) => ({ learner: k.slice(2), name: r.name, firstSent: r.firstSent, sentAt: r.sentAt, sends: r.sends, code: op.codes === false ? "" : r.code }))
         .sort((a, b) => b.sentAt - a.sentAt);
       return { status: 200, body: { label: meta.label, learners } };
+    }
+
+    case "get": {
+      if (!(await isCoach(op.key))) return fail(403, "wrong-key");
+      if (typeof op.learner !== "string" || !LEARNER_ID.test(op.learner)) return fail(400, "bad-learner");
+      const record = await store.get<LearnerRecord>(`l:${op.learner}`);
+      if (!record) return fail(404, "no-learner");
+      return { status: 200, body: { learner: op.learner, name: record.name, sentAt: record.sentAt, sends: record.sends, code: record.code } };
     }
 
     case "forget": {

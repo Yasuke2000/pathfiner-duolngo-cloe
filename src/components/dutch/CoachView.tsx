@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ActivityChart, Kpi, MemoryBar } from "./charts";
 import { SettingsProvider, useUi } from "./settings";
 import { IconMoon, IconSun, IconUpload } from "./icons";
-import { CoachLivePanel, useAgo } from "./LiveSync";
+import { CoachLivePanel, OwnerPanel, useAgo } from "./LiveSync";
 import { decodeTransfer, importSave } from "@/dutch/backup";
 import { fetchReports, type CoachRoomKey } from "@/dutch/coach-sync";
 import { ALL_CODE_QUESTIONS, wrapsOnPhone } from "@/dutch/code";
@@ -45,6 +45,7 @@ function Coach() {
   const ago = useAgo();
   const [report, setReport] = useState<DutchSave | null>(null);
   const [live, setLive] = useState<{ room: CoachRoomKey; learner: string; sentAt: number } | null>(null);
+  const [anon, setAnon] = useState<number | null>(null);
   const [error, setError] = useState(false);
   const [code, setCode] = useState("");
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -129,6 +130,13 @@ function Coach() {
                 window.scrollTo({ top: 0 });
               }}
             />
+            <OwnerPanel
+              onOpen={(learner, save) => {
+                setReport(save);
+                setAnon(learner.sentAt);
+                window.scrollTo({ top: 0 });
+              }}
+            />
             <section className="dk-panel dk-coach-load">
               <h2>{t("coach.title")}</h2>
               <p className="dk-panel-sub wide">{t("coach.lead")}</p>
@@ -182,11 +190,17 @@ function Coach() {
                 <span className="dk-live-dot ok" aria-hidden /> {t("coachlive.viewing", { when: ago(live.sentAt) })}
               </p>
             )}
+            {anon !== null && (
+              <p className="dk-live-banner" role="status">
+                <span className="dk-live-dot ok" aria-hidden /> {t("owner.viewing", { when: ago(anon) })}
+              </p>
+            )}
             <Dashboard
               report={report}
               onClose={() => {
                 setReport(null);
                 setLive(null);
+                setAnon(null);
               }}
             />
           </>

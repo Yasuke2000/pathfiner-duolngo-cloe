@@ -24,8 +24,8 @@ import { ASSIGNMENTS, type Assignment } from "@/dutch/assignments";
 import { EXAM_QUESTIONS } from "@/dutch/exam";
 import { PSEUDO_QUESTIONS } from "@/dutch/pseudo";
 import { VIVES_QUESTIONS } from "@/dutch/vives";
-import { autoSend, loadLink, validRoom } from "@/dutch/coach-sync";
-import { JoinCard } from "./LiveSync";
+import { autoSend, improveEnabled, loadImprove, loadLink, validRoom } from "@/dutch/coach-sync";
+import { ImproveCard, JoinCard } from "./LiveSync";
 import { ALL_CODE_QUESTIONS, CODE_UNITS, type CodeQuestion, type CodeUnit } from "@/dutch/code";
 import { GRAMMAR } from "@/dutch/grammar";
 import { buildCodeLesson, buildLesson, codeId, type PoolItem } from "@/dutch/lesson";
@@ -65,6 +65,7 @@ function App() {
   const [audio, setAudio] = useState(false);
 
   const [invite, setInvite] = useState<string | null>(null);
+  const [askImprove, setAskImprove] = useState(false);
 
   const refresh = useCallback(() => setSave(loadProgress()), []);
   useEffect(refresh, [refresh]);
@@ -73,6 +74,9 @@ function App() {
     const room = new URLSearchParams(window.location.search).get("join");
     if (room !== null) window.history.replaceState(null, "", window.location.pathname);
     if (validRoom(room) && loadLink()?.room !== room) setInvite(room);
+    // First visit: ask once whether she wants to help improve the app — only
+    // if the owner switched that on. No answer yet means nothing is sent.
+    else if (!loadImprove()) improveEnabled().then(setAskImprove);
     // Catch up on anything a closed tab didn't get to send.
     autoSend();
   }, []);
@@ -228,6 +232,7 @@ function App() {
 
       <div className="dk-wrap">
         {invite && view.kind === "home" && <JoinCard room={invite} onDone={() => setInvite(null)} />}
+        {!invite && askImprove && view.kind === "home" && <ImproveCard onDone={() => setAskImprove(false)} />}
         {view.kind === "assignment" && (
           <AssignmentReader
             assignment={view.assignment}

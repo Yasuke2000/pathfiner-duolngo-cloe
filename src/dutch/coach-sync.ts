@@ -7,8 +7,13 @@
  * deleted at any time. Nothing is sent before she agrees.
  *
  * Coach: creates a room, sends the invite link, and reads the reports with a
- * key that only his browser holds (or a private dashboard link he can open on
- * another device).
+ * key that only their browser holds (or a private dashboard link they can open
+ * on another device).
+ *
+ * Separately, every visitor is asked once — and only if the owner has switched
+ * it on — whether they want to help improve the app. Saying yes sends the same
+ * progress, anonymously (no name), after each lesson. Saying no sends nothing,
+ * and the question is not asked again.
  */
 import { decodeTransfer, encodeTransfer } from "./backup";
 import { loadProgress, type DutchSave } from "./progress";
@@ -16,6 +21,8 @@ import { randomId, ROOM_ID, type LearnerReport } from "./room";
 
 const LINK_KEY = "dutch-coach-link-v1";
 const ROOMS_KEY = "dutch-coach-rooms-v1";
+const IMPROVE_KEY = "dutch-improve-v1";
+const OWNER_KEY = "dutch-owner-key-v1";
 /** Lessons finished within this window are sent together, not one by one. */
 const AUTO_GAP_MS = 20_000;
 
@@ -120,17 +127,30 @@ export async function sendNow(link: CoachLink, save: DutchSave = loadProgress())
 
 let pending: ReturnType<typeof setTimeout> | null = null;
 
-/** After a lesson: send if she switched automatic sending on. Never throws. */
+let pendingImprove: ReturnType<typeof setTimeout> | null = null;
+
+const gap = (lastSent?: number) => Math.min(AUTO_GAP_MS, lastSent ? Math.max(0, AUTO_GAP_MS - (Date.now() - lastSent)) : 0);
+
+/** After a lesson: send to whoever she agreed to send to. Never throws. */
 export function autoSend(): void {
   const link = loadLink();
-  if (!link?.auto) return;
-  if (pending) clearTimeout(pending);
-  const wait = link.lastSent ? Math.max(0, AUTO_GAP_MS - (Date.now() - link.lastSent)) : 0;
-  pending = setTimeout(() => {
-    pending = null;
-    const current = loadLink();
-    if (current?.auto) sendNow(current).catch(() => undefined);
-  }, Math.min(wait, AUTO_GAP_MS));
+  if (link?.auto) {
+    if (pending) clearTimeout(pending);
+    pending = setTimeout(() => {
+      pending = null;
+      const current = loadLink();
+      if (current?.auto) sendNow(current).catch(() => undefined);
+    }, gap(link.lastSent));
+  }
+  const help = loadImprove();
+  if (help?.choice === "yes") {
+    if (pendingImprove) clearTimeout(pendingImprove);
+    pendingImprove = setTimeout(() => {
+      pendingImprove = null;
+      const current = loadImprove();
+      if (current?.choice === "yes") sendImprove(current).catch(() => undefined);
+    }, gap(help.lastSent));
+  }
 }
 
 /** Stop sharing and delete her data on the coach's side. */
@@ -192,4 +212,86 @@ export function adoptDashboardLink(): void {
   if (!validRoom(room) || !key || !/^[a-z0-9]{16,64}$/.test(key)) return;
   if (!loadRooms().some((r) => r.room === room)) saveRooms([...loadRooms(), { room, key, label: "", created: Date.now() }]);
   window.history.replaceState(null, "", window.location.pathname);
+}
+
+/* ------------------------------------------------- help improve the app */
+
+export interface ImproveChoice {
+  choice: "yes" | "no";
+  learner?: string;
+  token?: string;
+  lastSent?: number;
+}
+
+export const loadImprove = () => read<ImproveChoice>(IMPROVE_KEY);
+const saveImprove = (c: ImproveChoice | null) => write(IMPROVE_KEY, c);
+
+/** Whether the owner has switched the opt-in on. Unreachable counts as off. */
+export async function improveEnabled(): Promise<boolean> {
+  try {
+    return (await call("/api/improve")).enabled === true;
+  } catch {
+    return false;
+  }
+}
+
+async function sendImprove(c: ImproveChoice): Promise<void> {
+  if (!c.learner || !c.token) return;
+  const code = await encodeTransfer(loadProgress());
+  const body = await call("/api/improve/reports", {
+    method: "POST",
+    body: JSON.stringify({ learner: c.learner, token: c.token, code }),
+  });
+  saveImprove({ ...c, lastSent: typeof body.sentAt === "number" ? body.sentAt : Date.now() });
+}
+
+/** Her answer to "help improve the app?". Yes sends right away; no sends nothing. */
+export async function chooseImprove(yes: boolean): Promise<void> {
+  if (!yes) {
+    saveImprove({ choice: "no" });
+    return;
+  }
+  const c: ImproveChoice = { choice: "yes", learner: randomId(16), token: randomId(32) };
+  saveImprove(c);
+  await sendImprove(c).catch(() => undefined); // the next lesson retries
+}
+
+/** Change of mind: stop, and delete what was already sent. */
+export async function stopImprove(): Promise<void> {
+  const c = loadImprove();
+  if (c?.learner && c.token) {
+    try {
+      await call(`/api/improve/learners/${c.learner}`, { method: "DELETE", headers: { "x-learner-token": c.token } });
+    } catch (e) {
+      if (!(e instanceof SyncError && e.kind === "gone")) throw e;
+    }
+  }
+  saveImprove({ choice: "no" });
+}
+
+/* ------------------------------------------------------- owner (you) */
+
+export const loadOwnerKey = () => read<string>(OWNER_KEY);
+export const saveOwnerKey = (key: string | null) => write(OWNER_KEY, key);
+export const newOwnerKey = () => randomId(40);
+
+export interface ImproveLearner {
+  learner: string;
+  firstSent: number;
+  sentAt: number;
+  sends: number;
+}
+
+export async function fetchImproveList(key: string): Promise<ImproveLearner[]> {
+  const body = await call("/api/improve/reports", { headers: { authorization: `Bearer ${key}` } });
+  return Array.isArray(body.learners) ? (body.learners as ImproveLearner[]) : [];
+}
+
+export async function fetchImproveReport(key: string, learner: string): Promise<DutchSave> {
+  const body = await call(`/api/improve/learners/${learner}`, { headers: { authorization: `Bearer ${key}` } });
+  return decodeTransfer(String(body.code ?? ""));
+}
+
+export async function removeImproveLearner(key: string, learner: string): Promise<void> {
+  await call(`/api/improve/learners/${learner}`, { method: "DELETE", headers: { authorization: `Bearer ${key}` } });
 }

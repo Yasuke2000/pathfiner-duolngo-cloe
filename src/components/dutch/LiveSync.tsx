@@ -5,7 +5,18 @@ import { useUi } from "./settings";
 import { IconCopy, IconRepeat, IconSend } from "./icons";
 import {
   adoptDashboardLink,
+  chooseImprove,
   closeRoom,
+  fetchImproveList,
+  fetchImproveReport,
+  improveEnabled,
+  loadImprove,
+  loadOwnerKey,
+  newOwnerKey,
+  removeImproveLearner,
+  saveOwnerKey,
+  stopImprove,
+  type ImproveLearner,
   createRoom,
   dashboardLink,
   fetchReports,
@@ -23,6 +34,7 @@ import {
   type CoachRoomKey,
   type LiveLearner,
 } from "@/dutch/coach-sync";
+import type { DutchSave } from "@/dutch/progress";
 import type { UiKey } from "@/dutch/ui";
 
 /** "just now", "5 min ago", "3 h ago", "2 days ago". */
@@ -402,5 +414,293 @@ function RoomView({ room, onOpen, onClosed }: { room: CoachRoomKey; onOpen: (roo
         </button>
       </div>
     </div>
+  );
+}
+
+/* ================================================ help improve the app */
+
+/**
+ * The first-visit question. Both answers are one tap and equally visible; the
+ * details are one more tap away. Nothing is sent unless she says yes.
+ */
+export function ImproveCard({ onDone }: { onDone: () => void }) {
+  const { t } = useUi();
+  const [state, setState] = useState<"ask" | "busy" | "thanks">("ask");
+
+  async function answer(yes: boolean) {
+    setState("busy");
+    await chooseImprove(yes);
+    if (yes) setState("thanks");
+    else onDone();
+  }
+
+  return (
+    <section className="dk-panel wide dk-join dk-improve" aria-labelledby="dk-improve-title">
+      {state === "thanks" ? (
+        <>
+          <p className="dk-msg ok" role="status">
+            {t("improve.thanks")}
+          </p>
+          <button className="dk-btn sm" onClick={onDone}>
+            OK
+          </button>
+        </>
+      ) : (
+        <>
+          <h2 id="dk-improve-title">{t("improve.title")}</h2>
+          <p className="dk-panel-sub wide">{t("improve.body")}</p>
+          <p className="dk-join-what">{t("improve.promise")}</p>
+          <details className="dk-improve-more">
+            <summary>{t("improve.more")}</summary>
+            <p>{t("improve.details")}</p>
+          </details>
+          <div className="dk-backup-actions dk-improve-acts">
+            <button className="dk-btn" onClick={() => answer(true)} disabled={state === "busy"}>
+              {t("improve.yes")}
+            </button>
+            <button className="dk-btn" onClick={() => answer(false)} disabled={state === "busy"}>
+              {t("improve.no")}
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Progress tab: the same choice as a switch. Hidden when the owner hasn't switched it on. */
+export function ImproveToggle() {
+  const { t } = useUi();
+  const [enabled, setEnabled] = useState(false);
+  const [on, setOn] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+
+  useEffect(() => {
+    setOn(loadImprove()?.choice === "yes");
+    let alive = true;
+    improveEnabled().then((v) => alive && setEnabled(v));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  if (!enabled) return null;
+
+  async function change(next: boolean) {
+    setMessage(null);
+    if (next) {
+      setBusy(true);
+      await chooseImprove(true);
+      setOn(true);
+      setBusy(false);
+      return;
+    }
+    if (!confirm(t("improve.stop.confirm"))) return;
+    setBusy(true);
+    try {
+      await stopImprove();
+      setOn(false);
+      setMessage({ kind: "ok", text: t("improve.stopped") });
+    } catch (e) {
+      setMessage({ kind: "err", text: t(errorKey(e)) });
+    }
+    setBusy(false);
+  }
+
+  return (
+    <div className="dk-improve-toggle">
+      <label className="dk-live-auto">
+        <input type="checkbox" checked={on} disabled={busy} onChange={(e) => change(e.target.checked)} />
+        <span>{t("improve.toggle")}</span>
+      </label>
+      <p className="dk-muted">{t("improve.toggle.sub")}</p>
+      {message && (
+        <p className={`dk-msg ${message.kind}`} role="status">
+          {message.text}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Coach view: the owner's anonymous opt-in data, and the one-time key setup. */
+export function OwnerPanel({ onOpen }: { onOpen: (learner: ImproveLearner, save: DutchSave) => void }) {
+  const { t } = useUi();
+  const ago = useAgo();
+  const [key, setKey] = useState<string | null>(null);
+  const [fresh, setFresh] = useState(false);
+  const [paste, setPaste] = useState("");
+  const [learners, setLearners] = useState<ImproveLearner[] | null>(null);
+  const [error, setError] = useState<UiKey | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => setKey(loadOwnerKey()), []);
+
+  const refresh = useCallback(async () => {
+    if (!key) return;
+    try {
+      setLearners(await fetchImproveList(key));
+      setError(null);
+    } catch (e) {
+      setLearners(null);
+      setError(
+        e instanceof SyncError && e.kind === "gone"
+          ? "owner.disabled"
+          : e instanceof SyncError && e.kind === "denied"
+            ? "owner.denied"
+            : e instanceof SyncError && e.kind === "offline"
+              ? "coachlive.offline"
+              : errorKey(e),
+      );
+    }
+  }, [key]);
+
+  useEffect(() => {
+    refresh();
+    const id = setInterval(() => document.visibilityState === "visible" && refresh(), REFRESH_MS);
+    return () => clearInterval(id);
+  }, [refresh]);
+
+  function adoptKey(k: string) {
+    saveOwnerKey(k);
+    setKey(k);
+  }
+
+  async function open(l: ImproveLearner) {
+    if (!key) return;
+    try {
+      onOpen(l, await fetchImproveReport(key, l.learner));
+    } catch (e) {
+      setError(errorKey(e));
+    }
+  }
+
+  async function remove(l: ImproveLearner) {
+    if (!key || !confirm(t("coachlive.remove.confirm"))) return;
+    try {
+      await removeImproveLearner(key, l.learner);
+      refresh();
+    } catch (e) {
+      setError(errorKey(e));
+    }
+  }
+
+  return (
+    <section className="dk-panel dk-coach-live">
+      <h2>{t("owner.title")}</h2>
+      {!key ? (
+        <>
+          <p className="dk-panel-sub wide">{t("owner.lead")}</p>
+          <div className="dk-backup-actions">
+            <button
+              className="dk-btn primary"
+              onClick={() => {
+                adoptKey(newOwnerKey());
+                setFresh(true);
+              }}
+            >
+              {t("owner.gen")}
+            </button>
+          </div>
+          <div className="dk-room-link dk-owner-paste">
+            <input
+              type="password"
+              value={paste}
+              autoComplete="off"
+              aria-label={t("owner.have")}
+              placeholder={t("owner.have")}
+              onChange={(e) => setPaste(e.target.value)}
+            />
+            <button className="dk-btn sm" disabled={paste.trim().length < 16} onClick={() => adoptKey(paste.trim())}>
+              {t("owner.use")}
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          {(fresh || error === "owner.disabled") && (
+            <div className="dk-owner-setup">
+              <p>{t("owner.step1")}</p>
+              <div className="dk-room-link">
+                <input readOnly value={key} aria-label="OWNER_KEY" onFocus={(e) => e.currentTarget.select()} />
+                <button
+                  className="dk-btn sm"
+                  onClick={async () => {
+                    if (await copy(key)) {
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 2000);
+                    }
+                  }}
+                >
+                  <IconCopy size={15} /> {copied ? t("coachlive.copied") : t("owner.copy")}
+                </button>
+              </div>
+              <p>{t("owner.step2")}</p>
+              <p>{t("owner.step3")}</p>
+            </div>
+          )}
+
+          <div className="dk-room-head">
+            <span className="dk-muted">
+              {learners === null
+                ? ""
+                : learners.length === 0
+                  ? t("owner.none")
+                  : learners.length === 1
+                    ? t("owner.count.one")
+                    : t("owner.count", { n: learners.length })}
+            </span>
+            <button className="dk-btn sm" onClick={refresh}>
+              <IconRepeat size={15} /> {t("coachlive.refresh")}
+            </button>
+          </div>
+
+          {error && (
+            <p className="dk-msg err" role="alert">
+              {t(error)}
+            </p>
+          )}
+
+          {learners && learners.length > 0 && (
+            <ul className="dk-learners">
+              {learners.map((l) => (
+                <li key={l.learner}>
+                  <span className="dk-live-dot ok" aria-hidden />
+                  <span className="name">{t("owner.anon", { id: l.learner.slice(0, 4) })}</span>
+                  <span className="meta">
+                    {ago(l.sentAt)} · {l.sends === 1 ? t("coachlive.sends.one") : t("coachlive.sends", { n: l.sends })}
+                  </span>
+                  <span className="acts">
+                    <button className="dk-btn primary sm" onClick={() => open(l)}>
+                      {t("coachlive.open")}
+                    </button>
+                    <button className="dk-link danger" onClick={() => remove(l)}>
+                      {t("coachlive.remove")}
+                    </button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="dk-room-foot">
+            <span />
+            <button
+              className="dk-link danger"
+              onClick={() => {
+                saveOwnerKey(null);
+                setKey(null);
+                setLearners(null);
+                setError(null);
+                setFresh(false);
+              }}
+            >
+              {t("owner.forget")}
+            </button>
+          </div>
+        </>
+      )}
+    </section>
   );
 }

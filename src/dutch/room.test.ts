@@ -34,7 +34,7 @@ async function setup() {
   let now = 1_000_000;
   const run = (op: RoomOp) => handleRoom(op, store, now, canonicalTransfer);
   const tick = (ms: number) => (now += ms);
-  expect((await run({ op: "init", keyHash: await sha256Hex(KEY), label: "David" })).status).toBe(201);
+  expect((await run({ op: "init", keyHash: await sha256Hex(KEY), label: "Coach" })).status).toBe(201);
   return { store, run, tick };
 }
 
@@ -57,7 +57,7 @@ describe("live coaching room", () => {
   it("never shows reports without the coach key", async () => {
     const { run } = await setup();
     expect((await run({ op: "list", key: "wrongkey1234567890abcd" })).status).toBe(403);
-    expect((await run({ op: "info" })).body).toEqual({ label: "David" });
+    expect((await run({ op: "info" })).body).toEqual({ label: "Coach" });
   });
 
   it("does not let someone else overwrite or delete a learner", async () => {
@@ -125,5 +125,40 @@ describe("live coaching room", () => {
     const id = randomId(12);
     expect(id).toMatch(/^[a-z2-9]{12}$/);
     expect(id).not.toMatch(/[01ilo]/);
+  });
+});
+
+describe("the app-wide opt-in room", () => {
+  it("is created from the server's owner key and follows a new key", async () => {
+    const store = memoryStore();
+    const run = (op: RoomOp) => handleRoom(op, store, 1, canonicalTransfer, { maxLearners: 5000 });
+    expect((await run({ op: "report", learner: "learner01", token: TOKEN, name: "", code: await encodeTransfer(save(1)) })).status).toBe(404);
+
+    expect((await run({ op: "ensure", keyHash: await sha256Hex("OwnerKey_1234567890") })).status).toBe(200);
+    await run({ op: "report", learner: "learner01", token: TOKEN, name: "", code: await encodeTransfer(save(5)) });
+    expect((await run({ op: "list", key: "OwnerKey_1234567890" })).status).toBe(200);
+
+    // The owner changes the key: the old one stops working, the data stays.
+    await run({ op: "ensure", keyHash: await sha256Hex("NewOwnerKey_0987654321") });
+    expect((await run({ op: "list", key: "OwnerKey_1234567890" })).status).toBe(403);
+    const list = await run({ op: "list", key: "NewOwnerKey_0987654321", codes: false });
+    const learners = list.body.learners as { learner: string; code: string }[];
+    expect(learners).toHaveLength(1);
+    expect(learners[0].code).toBe("");
+
+    const one = await run({ op: "get", key: "NewOwnerKey_0987654321", learner: "learner01" });
+    expect((await decodeTransfer(one.body.code as string)).xp).toBe(5);
+    expect((await run({ op: "get", key: "wrongkeywrongkey1234", learner: "learner01" })).status).toBe(403);
+  });
+
+  it("holds more learners than a coach's room", async () => {
+    const store = memoryStore();
+    const run = (op: RoomOp) => handleRoom(op, store, 1, canonicalTransfer, { maxLearners: 5000 });
+    await run({ op: "ensure", keyHash: await sha256Hex(KEY) });
+    const code = await encodeTransfer(save(1));
+    for (let i = 0; i <= ROOM_LIMITS.learners; i++) {
+      const res = await run({ op: "report", learner: `learner${String(i).padStart(3, "0")}`, token: TOKEN, name: "", code });
+      expect(res.status).toBe(200);
+    }
   });
 });

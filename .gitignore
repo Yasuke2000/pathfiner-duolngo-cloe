@@ -25,3 +25,4 @@ playwright-report/
 
 # local Cloudflare dev state
 .wrangler/
+.dev.vars

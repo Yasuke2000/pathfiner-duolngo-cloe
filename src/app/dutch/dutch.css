@@ -2666,3 +2666,52 @@
     row-gap: 4px;
   }
 }
+
+/* ---- help improve (opt-in) ------------------------------------------------ */
+.dk-improve-more {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.dk-improve-more > summary {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  cursor: pointer;
+  color: var(--text-2);
+  font-weight: 600;
+}
+.dk-improve-more p {
+  margin: 4px 0 0;
+  line-height: 1.5;
+}
+/* Yes and No look the same: the choice is hers, not nudged. */
+.dk-improve-acts .dk-btn {
+  min-width: 140px;
+}
+.dk-improve-toggle {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+}
+.dk-improve-toggle .dk-muted {
+  margin: 0 0 0 30px;
+  font-size: 13px;
+}
+.dk-owner-paste {
+  margin-top: 12px;
+}
+.dk-owner-setup {
+  margin: 4px 0 8px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--inset);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.dk-owner-setup p {
+  margin: 0 0 8px;
+}
+.dk-owner-setup .dk-room-link {
+  margin-bottom: 10px;
+}
