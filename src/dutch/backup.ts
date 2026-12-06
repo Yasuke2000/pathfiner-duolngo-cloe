@@ -198,13 +198,46 @@ export async function encodeTransfer(save: DutchSave, now = Date.now()): Promise
   return CODE_PREFIX + toBase64Url(await pipe(bytes, new CompressionStream("gzip")));
 }
 
-export async function decodeTransfer(code: string): Promise<DutchSave> {
+export async function decodeTransfer(code: string, maxBytes = Infinity): Promise<DutchSave> {
   const trimmed = code.trim();
   if (!trimmed.startsWith(CODE_PREFIX)) throw new Error("not-a-backup");
   try {
-    const bytes = await pipe(fromBase64Url(trimmed.slice(CODE_PREFIX.length)), new DecompressionStream("gzip"));
+    const bytes = await inflateCapped(fromBase64Url(trimmed.slice(CODE_PREFIX.length)), maxBytes);
     return importSave(new TextDecoder().decode(bytes));
   } catch {
     throw new Error("not-a-backup");
   }
+}
+
+/** Gunzip, but give up past `maxBytes` — a tiny code must not inflate to gigabytes. */
+async function inflateCapped(bytes: Uint8Array, maxBytes: number): Promise<Uint8Array> {
+  if (maxBytes === Infinity) return pipe(bytes, new DecompressionStream("gzip"));
+  const reader = new Blob([bytes as BlobPart]).stream().pipeThrough(new DecompressionStream("gzip")).getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > maxBytes) {
+      await reader.cancel();
+      throw new Error("too-large");
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const c of chunks) {
+    out.set(c, at);
+    at += c.length;
+  }
+  return out;
+}
+
+/**
+ * What the live-coaching server stores: the incoming code decoded with a size
+ * cap, sanitised field by field, and re-encoded. Anything else is rejected.
+ */
+export async function canonicalTransfer(code: string): Promise<string> {
+  return encodeTransfer(await decodeTransfer(code, 4_000_000));
 }

@@ -22,3 +22,6 @@ coverage
 # Playwright artifacts
 test-results/
 playwright-report/
+
+# local Cloudflare dev state
+.wrangler/

@@ -1,11 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ActivityChart, Kpi, MemoryBar } from "./charts";
 import { SettingsProvider, useUi } from "./settings";
 import { IconMoon, IconSun, IconUpload } from "./icons";
+import { CoachLivePanel, useAgo } from "./LiveSync";
 import { decodeTransfer, importSave } from "@/dutch/backup";
+import { fetchReports, type CoachRoomKey } from "@/dutch/coach-sync";
 import { ALL_CODE_QUESTIONS, wrapsOnPhone } from "@/dutch/code";
 import { LEVELS } from "@/dutch/concepts";
 import {
@@ -26,9 +28,9 @@ import type { UiKey } from "@/dutch/ui";
 import { ALL_TERMS, TOTAL_TERMS } from "@/dutch/vocab";
 
 /**
- * The owner's view. The learner sends a report (the same file or code as her
- * backup) and this page turns it into answers to "what does she not understand
- * yet?". The report is parsed in the browser and never stored or uploaded.
+ * The owner's view. Reports arrive live from learners who accepted an invite,
+ * or by hand as a file or code (parsed in the browser, never uploaded). This
+ * page turns a report into answers to "what does she not understand yet?".
  */
 export function CoachView() {
   return (
@@ -40,10 +42,30 @@ export function CoachView() {
 
 function Coach() {
   const { t, lang, theme, setLang, setTheme } = useUi();
+  const ago = useAgo();
   const [report, setReport] = useState<DutchSave | null>(null);
+  const [live, setLive] = useState<{ room: CoachRoomKey; learner: string; sentAt: number } | null>(null);
   const [error, setError] = useState(false);
   const [code, setCode] = useState("");
   const fileRef = useRef<HTMLInputElement | null>(null);
+
+  // While a live report is open, pull in newer ones as they arrive.
+  useEffect(() => {
+    if (!live) return;
+    const id = setInterval(async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const fresh = (await fetchReports(live.room)).find((l) => l.learner === live.learner);
+        if (fresh?.save && fresh.sentAt > live.sentAt) {
+          setReport(fresh.save);
+          setLive({ ...live, sentAt: fresh.sentAt });
+        }
+      } catch {
+        /* keep showing the last report */
+      }
+    }, 20_000);
+    return () => clearInterval(id);
+  }, [live]);
 
   async function openFile(file: File | undefined) {
     if (!file) return;
@@ -100,6 +122,13 @@ function Coach() {
       <div className="dk-wrap">
         {report === null ? (
           <div className="dk-page">
+            <CoachLivePanel
+              onOpen={(room, learner) => {
+                setReport(learner.save);
+                setLive({ room, learner: learner.learner, sentAt: learner.sentAt });
+                window.scrollTo({ top: 0 });
+              }}
+            />
             <section className="dk-panel dk-coach-load">
               <h2>{t("coach.title")}</h2>
               <p className="dk-panel-sub wide">{t("coach.lead")}</p>
@@ -147,7 +176,20 @@ function Coach() {
             </section>
           </div>
         ) : (
-          <Dashboard report={report} onClose={() => setReport(null)} />
+          <>
+            {live && (
+              <p className="dk-live-banner" role="status">
+                <span className="dk-live-dot ok" aria-hidden /> {t("coachlive.viewing", { when: ago(live.sentAt) })}
+              </p>
+            )}
+            <Dashboard
+              report={report}
+              onClose={() => {
+                setReport(null);
+                setLive(null);
+              }}
+            />
+          </>
         )}
       </div>
     </div>

@@ -1,10 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Kpi } from "./charts";
 import { useUi } from "./settings";
 import { IconArrow, IconCopy, IconDownload, IconTarget, IconUpload, IconSend } from "./icons";
+import { LearnerLivePanel } from "./LiveSync";
+import { loadLink } from "@/dutch/coach-sync";
 import { decodeTransfer, encodeTransfer, exportSave, importSave, mergeSaves } from "@/dutch/backup";
 import type { CodeQuestion } from "@/dutch/code";
 import { questionsFor, weakConcepts } from "@/dutch/insights";
@@ -131,6 +133,8 @@ function SharePanel({ onChanged }: { onChanged: () => void }) {
   const [message, setMessage] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [code, setCode] = useState("");
   const [shown, setShown] = useState("");
+  const [linked, setLinked] = useState(false);
+  useEffect(() => setLinked(!!loadLink()), []);
 
   const ok = (text: string) => setMessage({ kind: "ok", text });
   const err = (text: string) => setMessage({ kind: "err", text });
@@ -192,12 +196,9 @@ function SharePanel({ onChanged }: { onChanged: () => void }) {
     setMessage(null);
   }
 
-  return (
+  const copySection = (
     <>
-      <h2>{t("send.title")}</h2>
-      <p className="dk-panel-sub wide">{t("send.body")}</p>
-
-      <button className="dk-btn primary lg dk-send-btn" onClick={copyCode}>
+      <button className={`dk-btn ${linked ? "" : "primary lg"} dk-send-btn`} onClick={copyCode}>
         <IconSend size={17} /> {t("send.btn")}
       </button>
 
@@ -216,10 +217,11 @@ function SharePanel({ onChanged }: { onChanged: () => void }) {
           {message.text}
         </p>
       )}
+    </>
+  );
 
-      <details className="dk-send-more">
-        <summary>{t("send.more")}</summary>
-        <div className="dk-send-more-body">
+  const backupTools = (
+          <>
           <div className="dk-backup-actions">
             <button className="dk-btn" onClick={download}>
               <IconDownload size={16} /> {t("backup.download")}
@@ -262,7 +264,34 @@ function SharePanel({ onChanged }: { onChanged: () => void }) {
               {t("backup.reset")}
             </button>
           </div>
-        </div>
+          </>
+  );
+
+  // Connected to a coach: the live panel leads, the manual code is a fallback.
+  if (linked) {
+    return (
+      <>
+        <LearnerLivePanel onLeft={() => setLinked(false)} />
+        <details className="dk-send-more">
+          <summary>{t("send.more")}</summary>
+          <div className="dk-send-more-body">
+            {copySection}
+            {backupTools}
+          </div>
+        </details>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <h2>{t("send.title")}</h2>
+      <p className="dk-panel-sub wide">{t("send.body")}</p>
+      {copySection}
+      <p className="dk-muted dk-live-hint">{t("live.hint")}</p>
+      <details className="dk-send-more">
+        <summary>{t("send.more")}</summary>
+        <div className="dk-send-more-body">{backupTools}</div>
       </details>
     </>
   );

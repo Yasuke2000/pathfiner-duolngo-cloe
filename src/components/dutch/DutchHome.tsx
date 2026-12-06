@@ -24,6 +24,8 @@ import { ASSIGNMENTS, type Assignment } from "@/dutch/assignments";
 import { EXAM_QUESTIONS } from "@/dutch/exam";
 import { PSEUDO_QUESTIONS } from "@/dutch/pseudo";
 import { VIVES_QUESTIONS } from "@/dutch/vives";
+import { autoSend, loadLink, validRoom } from "@/dutch/coach-sync";
+import { JoinCard } from "./LiveSync";
 import { ALL_CODE_QUESTIONS, CODE_UNITS, type CodeQuestion, type CodeUnit } from "@/dutch/code";
 import { GRAMMAR } from "@/dutch/grammar";
 import { buildCodeLesson, buildLesson, codeId, type PoolItem } from "@/dutch/lesson";
@@ -34,6 +36,9 @@ import { isDue, type ProgressMap } from "@/dutch/srs";
 import { termId, type Term, type Unit } from "@/dutch/types";
 import { ALL_TERMS, TOTAL_TERMS, UNIT_BY_ID, UNITS } from "@/dutch/vocab";
 import { canSpeak, onVoicesReady, speakDutch } from "@/lib/speech";
+
+/** "Read code" means code: theory questions without a snippet live under the exam button. */
+const WITH_CODE = ALL_CODE_QUESTIONS.filter((q) => q.code.trim().length > 0);
 
 type Tab = "learn" | "dict" | "grammar" | "progress";
 type View =
@@ -59,8 +64,18 @@ function App() {
   const [tab, setTab] = useState<Tab>("learn");
   const [audio, setAudio] = useState(false);
 
+  const [invite, setInvite] = useState<string | null>(null);
+
   const refresh = useCallback(() => setSave(loadProgress()), []);
   useEffect(refresh, [refresh]);
+  useEffect(() => {
+    // An invite link (/dutch?join=<room>): ask first, nothing is sent before she agrees.
+    const room = new URLSearchParams(window.location.search).get("join");
+    if (room !== null) window.history.replaceState(null, "", window.location.pathname);
+    if (validRoom(room) && loadLink()?.room !== room) setInvite(room);
+    // Catch up on anything a closed tab didn't get to send.
+    autoSend();
+  }, []);
   useEffect(() => {
     setAudio(canSpeak());
     return onVoicesReady(() => setAudio(canSpeak()));
@@ -96,6 +111,7 @@ function App() {
             build={view.build}
             onExit={() => {
               refresh();
+              autoSend();
               // A lesson started from an assignment goes back to that assignment.
               setView(view.from ? { kind: "assignment", assignment: view.from } : { kind: "home" });
               window.scrollTo({ top: 0 });
@@ -211,6 +227,7 @@ function App() {
       </header>
 
       <div className="dk-wrap">
+        {invite && view.kind === "home" && <JoinCard room={invite} onDone={() => setInvite(null)} />}
         {view.kind === "assignment" && (
           <AssignmentReader
             assignment={view.assignment}
@@ -435,13 +452,13 @@ function LearnTab({
             <small>{t("quick.mix.sub")}</small>
           </span>
         </button>
-        <button className="dk-quick-btn" onClick={() => onCode(t("quick.code"), ALL_CODE_QUESTIONS)}>
+        <button className="dk-quick-btn" onClick={() => onCode(t("quick.code"), WITH_CODE)}>
           <span className="dk-quick-ico">
             <IconCode />
           </span>
           <span>
             <b>{t("quick.code")}</b>
-            <small>{t("quick.code.sub", { n: ALL_CODE_QUESTIONS.length })}</small>
+            <small>{t("quick.code.sub", { n: WITH_CODE.length })}</small>
           </span>
         </button>
         <button className="dk-quick-btn dk-quick-exam" onClick={() => onCode(t("quick.exam"), [...VIVES_QUESTIONS, ...EXAM_QUESTIONS, ...PSEUDO_QUESTIONS], undefined, 15)}>
